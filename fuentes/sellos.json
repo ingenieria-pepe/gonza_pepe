@@ -1,11 +1,11 @@
 ﻿{
     "index_brasil.html|CARGAS_JSON":  {
-                                          "hash":  "488FC30867AEEFECDBE72D6713D1933D2143293D35F53E01B7D8B1D0E01161E2",
-                                          "datos_actualizado":  "2026-12-02 13:53"
+                                          "hash":  "0E8614A3F121F9C5E0D605CB02DA8603B959C7B04B513A4C3DDB350C3F05CDCF",
+                                          "datos_actualizado":  "2026-12-02 18:38"
                                       },
     "index_brasil.html|CEPEA_JSON":  {
-                                         "hash":  "A5213F0EA6FB061FE2ED84F04FD5803D45E0F2868CD9A40D6C630CCFEC47079B",
-                                         "datos_actualizado":  "2026-12-02 13:53"
+                                         "hash":  "A596F9ACFD5D528684CAA9D74D400F524AFCCD256FDA0C64C2AC2DBD9FE2DF67",
+                                         "datos_actualizado":  "2026-12-02 18:38"
                                      },
     "index_brasil.html|FIFO_JSON":  {
                                         "hash":  "F859EADE40643A4C91343D6F33671FDEBA8FF38DD8545508880CFA2E6276F3F2",
@@ -16,8 +16,8 @@
                                               "datos_actualizado":  "2026-11-13 14:32"
                                           },
     "index_brasil.html|PRODUCTORES_JSON":  {
-                                               "hash":  "8ADAED725DBF4472311B55A291B61F4ED111A88D66E1D92C18571AC1E0526CEB",
-                                               "datos_actualizado":  "2026-12-02 13:53"
+                                               "hash":  "73C680DCD907B7D53C2B03BA44F5206D3B341C5F963B92486513DAAC6593C6A7",
+                                               "datos_actualizado":  "2026-12-02 18:38"
                                            },
     "index_brasil.html|VENTAS_DESC_JSON":  {
                                                "hash":  "2A91A7A1CA90E53E4C95B244F91908958444480681907F838FC285610AD966E1",
@@ -48,35 +48,35 @@
                                              "datos_actualizado":  "2026-11-04 20:15"
                                          },
     "index_ecuador.html|ECUADOR2_JSON":  {
-                                             "hash":  "3532FC01F61A416FE49213FEC760ADFD154D0D05CBCD4AA5E2F782D93899A50B",
-                                             "datos_actualizado":  "2026-12-02 13:53"
+                                             "hash":  "3C4D7F19EC43948404F6742BAD6A817C3A3F2D7B08CD65B79A69F7B1C8793325",
+                                             "datos_actualizado":  "2026-12-02 18:38"
                                          },
     "index_mercado.html|MERCADO_JSON":  {
                                             "hash":  "C17F44907E9B060D29084020FB63CADE36C6DE37954C1DC9E59CD930781FCF8A",
                                             "datos_actualizado":  "2026-11-13 14:32"
                                         },
     "index_paraguay_bolivia.html|CARGAS_JSON":  {
-                                                    "hash":  "488FC30867AEEFECDBE72D6713D1933D2143293D35F53E01B7D8B1D0E01161E2",
-                                                    "datos_actualizado":  "2026-12-02 13:53"
+                                                    "hash":  "0E8614A3F121F9C5E0D605CB02DA8603B959C7B04B513A4C3DDB350C3F05CDCF",
+                                                    "datos_actualizado":  "2026-12-02 18:38"
                                                 },
     "index_paraguay_bolivia.html|CEPEA_JSON":  {
-                                                   "hash":  "A5213F0EA6FB061FE2ED84F04FD5803D45E0F2868CD9A40D6C630CCFEC47079B",
-                                                   "datos_actualizado":  "2026-12-02 13:53"
+                                                   "hash":  "A596F9ACFD5D528684CAA9D74D400F524AFCCD256FDA0C64C2AC2DBD9FE2DF67",
+                                                   "datos_actualizado":  "2026-12-02 18:38"
                                                },
     "index_paraguay_bolivia.html|MERCADO_PYBO_JSON":  {
                                                           "hash":  "72F7157E40A537F0A45AABAE52CDD6C397D4335CEBFFED08E86AD52BDD41749D",
                                                           "datos_actualizado":  "2026-11-13 14:32"
                                                       },
     "index_proyeccion.html|PROYECCION_JSON":  {
-                                                  "hash":  "F2E3B67903C1B0D4EC235BBFD65292C71841A80FD3EB3D39BF3894103DDE6489",
-                                                  "datos_actualizado":  "2026-12-02 13:53"
+                                                  "hash":  "2F982CAB780CAD7251418123FFF560F8B0EA33E01E52FFC680CC750E8EA1D537",
+                                                  "datos_actualizado":  "2026-12-02 18:38"
                                               },
     "inicio.html|PORTADA_JSON":  {
-                                     "hash":  "451B09C3BAFFC9AD407AC9DEDDE55B5274A4B58956ADF46A10A6AD7DD6AE82BF",
-                                     "datos_actualizado":  "2026-12-02 13:53"
+                                     "hash":  "FA40B6D2543694EAD203378A375F24D9C0C487090879CF472E489DA7C4FC9ADE",
+                                     "datos_actualizado":  "2026-12-02 18:38"
                                  },
     "simulador.html|COMPRAS_JSON":  {
-                                        "hash":  "D1A60FC952F66CA7FC906AF24367DECD21EE598E18197DA44C2E10DBA48EB29C",
-                                        "datos_actualizado":  "2026-12-02 13:53"
+                                        "hash":  "DE8D81BA61BAECA1A4F49896B91E79D20AF847C0DEC157175FAABDF612D09A79",
+                                        "datos_actualizado":  "2026-12-02 18:38"
                                     }
 }
