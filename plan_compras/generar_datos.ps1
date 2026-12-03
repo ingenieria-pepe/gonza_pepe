@@ -387,6 +387,12 @@ try {
             if (Test-Path $pzF) {
                 $pz = Get-Content $pzF -Raw -Encoding UTF8 | ConvertFrom-Json
                 $lotesPz = @(@($pz.lotes) | Where-Object { $_.productor -and $_.fecha_ingreso } | ForEach-Object { [PSCustomObject]@{ k1 = (& $k1 (Canon ([string]$_.productor))); ing = ([DateTime]$_.fecha_ingreso).Date; cajas = [double]$_.cantidad; usado = $false } })
+                # [03/12/2026] los lotes del dia en que Aloha ya dio por descargado un camion de ese productor son de ESE camion: no sirven
+                # para dar por descargado a otro (Shapo cargado el 1/12, en viaje: lo tapaban los lotes del Shapo del 27/11, ingresado el 1/12).
+                foreach ($c in @($camX | Where-Object { $_.estado_aloha -eq 'descargado' -and $_.origen -eq 'BR' -and $_.descarga })) {
+                    $kcD = & $k1 (Canon $c.productor); $fdD = ([DateTime]$c.descarga).Date
+                    foreach ($l in $lotesPz) { if ($l.ing -eq $fdD -and (& $mismoNombre $l.k1 $kcD)) { $l.usado = $true } }
+                }
                 foreach ($c in @($camX | Where-Object { $_.estado_aloha -eq 'no_figura' -and $_.origen -eq 'BR' } | Sort-Object carga)) {
                     $kc1 = & $k1 (Canon $c.productor); $fc = ([DateTime]$c.carga).Date
                     $ls = @($lotesPz | Where-Object { -not $_.usado -and $_.ing -ge $fc -and (& $mismoNombre $_.k1 $kc1) } | Sort-Object ing)
