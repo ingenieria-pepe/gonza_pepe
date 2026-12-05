@@ -5627,7 +5627,9 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
                 if ($semSin -ge 2) { $msg += "`n_(hace $semSin sem sin cargas nuevas en la planilla)_" }
                 $msg += "`n"
                 $msg += "Na roça: $($alRoca.ToString('F2')) = $($alRocaKg.ToString('F2'))/kg`n"
-                $msg += "Con servicios: *$($alCaja.ToString('F2'))* = $($alKg.ToString('F2'))/kg`n`n"
+                # [05/12/2026] el renglon "Con servicios: X = Y/kg" pasa a ser "Almar paga" (es el mismo numero: el precio dictado de la caja)
+                # [05/12/2026] Gonzalo: "me gustaria colocar el precio que Almar paga esa semana... que abajo diga Almar paga tanto por caja o tanto por kilogramo"
+                $msg += "*Almar paga: R$ $($alCaja.ToString('F2'))/caja*`n*= R$ $($alKg.ToString('F2'))/kg*`n`n"
             }
 
             # --- [27/09/2026] El bloque "Score: N · NIVEL" con su descomposicion salio del resumen (Gonzalo:
