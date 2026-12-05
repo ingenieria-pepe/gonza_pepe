@@ -5623,13 +5623,23 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
                 $semSin = [math]::Floor(((Get-Date) - [DateTime]::Parse($alU.fecha)).TotalDays / 7)
                 $alRoca = $alCaja - $SERVICIOS_CAJA; $alKg = $alCaja / $KG_CAJA_NETO; $alRocaKg = $alRoca / $KG_CAJA_NETO
                 # [03/10/2026] renglones de <= 38 caracteres para que no se partan en el celular (captura de Gonzalo)
-                $msg += "*🚚 Almar* —`nsem $(Get-FechaCorta $alU.fecha), $($alU.cargas) cargas, R$/caja"   # [07/10/2026] titulo solo en el primer renglon (formato de Gonzalo)
-                if ($semSin -ge 2) { $msg += "`n_(hace $semSin sem sin cargas nuevas en la planilla)_" }
-                $msg += "`n"
-                $msg += "Na roça: $($alRoca.ToString('F2')) = $($alRocaKg.ToString('F2'))/kg`n"
-                # [05/12/2026] el renglon "Con servicios: X = Y/kg" pasa a ser "Almar paga" (es el mismo numero: el precio dictado de la caja)
-                # [05/12/2026] Gonzalo: "me gustaria colocar el precio que Almar paga esa semana... que abajo diga Almar paga tanto por caja o tanto por kilogramo"
-                $msg += "*Almar paga: R$ $($alCaja.ToString('F2'))/caja*`n*= R$ $($alKg.ToString('F2'))/kg*`n`n"
+                # [05/12/2026] Gonzalo: "me gustaria colocar el precio que Almar paga esa semana" y "tiene que haber un comparativo de como esta
+                #     Cepea y como paga Almar, ojo ahi". Misma base: Cepea SC (cacho na roca, R$/kg) x 22 kg + 18 de servicios contra la caja que
+                #     paga Almar (el precio dictado ya es "todo incluido": na roca + servicios; Gonzalo 05/12 confirmo las dos cosas).
+                $cepKgAl = $(if ($nanica.Count) { [double]$nanica[-1].precio } else { 0 })
+                if ($cepKgAl -gt 0) {
+                    $cepCajaAl = $cepKgAl * $KG_CAJA_NETO + $SERVICIOS_CAJA
+                    $difAl = $alCaja - $cepCajaAl; $difAlPct = [math]::Round($difAl / $cepCajaAl * 100)
+                    $msg += "*🚚 Almar vs Cepea* — sem $(Get-FechaCorta $alU.fecha)`n$($alU.cargas) cargas, R$/caja`n"
+                    $msg += "Cepea + servicios: $($cepCajaAl.ToString('F2'))`n"
+                    $msg += "Almar paga: *$($alCaja.ToString('F2'))* = $($alKg.ToString('F2'))/kg`n"
+                    if ([math]::Abs($difAl) -lt 0.005) { $msg += "👉 Almar paga igual que Cepea`n" }
+                    else { $msg += "👉 Almar paga $([math]::Abs($difAl).ToString('F2')) $(if ($difAl -lt 0) { 'menos' } else { 'más' }) ($(if ($difAlPct -gt 0) { '+' } elseif ($difAlPct -lt 0) { '−' })$([math]::Abs($difAlPct))%)`n" }
+                    $msg += "Na roça: Cepea $($cepKgAl.ToString('F2')) · Almar $($alRocaKg.ToString('F2'))/kg`n`n"
+                } else {
+                    $msg += "*🚚 Almar* —`nsem $(Get-FechaCorta $alU.fecha), $($alU.cargas) cargas, R$/caja`n"
+                    $msg += "Almar paga: *$($alCaja.ToString('F2'))* = $($alKg.ToString('F2'))/kg`n`n"
+                }
             }
 
             # --- [27/09/2026] El bloque "Score: N · NIVEL" con su descomposicion salio del resumen (Gonzalo:
@@ -5781,7 +5791,9 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
                      elseif ($d3 -le -10) { "bajando ($(Get-PctTxt $pctChg3w) en 3 sem)" }
                      else { "estable ($(Get-PctTxt $pctChg3w) en 3 sem)" }
             $msg += "*👉 Lectura*`nPrecio $([math]::Abs([math]::Round($vsProm)))% $ladoL el histórico de $nombreMes, $tendL."
-            if ($spreadAvg -ne 0) {
+            # [05/12/2026] Gonzalo: "que no se duplique la informacion": con el bloque "Almar vs Cepea" de la semana arriba, este renglon
+            #     (lo mismo en promedio de 4 semanas, con otro numero) no sale.
+            if ($spreadAvg -ne 0 -and $alViejo) {
                 $absSp = [math]::Abs($spreadAvg).ToString('F1')
                 $msg += "`n"
                 if ($spreadAvg -le -2)   { $msg += "Almar viene pagando R$ $absSp/caja por debajo de Cepea+servicios (últimas 4 sem)." }
