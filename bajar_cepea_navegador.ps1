@@ -78,10 +78,16 @@ try {
     if ($SinSubir) { Log "copiados sin subir (-SinSubir): $($cambios -join ' · ')"; exit 0 }
     Push-Location $repo
     try {
-        git pull --rebase -q 2>&1 | Out-Null
+        # [05/12/2026] arreglo: el "pull --rebase" iba ANTES del commit y git lo rechazaba por los 4 xlsx recien copiados
+        # ("cannot pull with rebase: You have unstaged changes"): fallo el 27/11 y el 04/12 y no se subio nada. Ahora: commit primero,
+        # pull con --autostash (por si hay otros archivos tocados) y se revisa el resultado del push.
+        $ErrorActionPreference = 'Continue'
         git add -- 'fuentes/precios_banana_SC_2023-2026.xlsx' 'fuentes/precios_banana_VRibeira.xlsx' 'fuentes/precios_banana_NMinas.xlsx' 'fuentes/precios_banana_BJLapa.xlsx'
         git commit -q -m "Cepea bajado con el navegador (laptop): $($cambios -join ' · ')" 2>&1 | Out-Null
-        git push -q 2>&1 | Out-Null
+        $salPull = (git pull --rebase --autostash -q 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0) { Log "FALLA: pull: $salPull"; exit 1 }
+        $salPush = (git push -q 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0) { Log "FALLA: push: $salPush"; exit 1 }
         Log "subido: $(git rev-parse --short HEAD) · $($cambios -join ' · ')"
     } finally { Pop-Location }
 } catch { Log "FALLA: $($_.Exception.Message)"; exit 1 }
