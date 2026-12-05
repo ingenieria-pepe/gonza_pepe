@@ -5614,7 +5614,11 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
             }
             # [03/10/2026] Gonzalo: "na roca esta mal: yo pague 20 reales y algunos 25, mas los 18 de servicios". El precio de la
             #     planilla cargas 2026.xlsx (36, 43, 40...) YA incluye los servicios: na roca = precio - 18. Se muestra derivado.
-            if ($almarSemanas.Count -gt 0) {
+            # [05/12/2026] Gonzalo: "para que quiero esa informacion... los mensajes tienen que contener informacion util": si la ultima
+            #     semana de la planilla tiene 2+ semanas, el bloque Almar NO sale (antes salia el precio viejo con el cartel "hace N sem sin cargas").
+            $alViejo = $true
+            if ($almarSemanas.Count -gt 0) { $alViejo = ([math]::Floor(((Get-Date) - [DateTime]::Parse($almarSemanas[-1].fecha)).TotalDays / 7) -ge 2) }
+            if ($almarSemanas.Count -gt 0 -and -not $alViejo) {
                 $alU = $almarSemanas[-1]; $alCaja = [double]$alU.precio_avg_caja
                 $semSin = [math]::Floor(((Get-Date) - [DateTime]::Parse($alU.fecha)).TotalDays / 7)
                 $alRoca = $alCaja - $SERVICIOS_CAJA; $alKg = $alCaja / $KG_CAJA_NETO; $alRocaKg = $alRoca / $KG_CAJA_NETO

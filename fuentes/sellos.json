@@ -1,11 +1,11 @@
 ﻿{
     "index_brasil.html|CARGAS_JSON":  {
-                                          "hash":  "7F4389231A8B30FE54687824A68F9633095C88BC614785748629A5A1D4F00103",
-                                          "datos_actualizado":  "2026-12-05 09:28"
+                                          "hash":  "092AC3248A61F23B533038A17FEA46EBC6FFA4BD36B7D133E22B54F68FCC33AF",
+                                          "datos_actualizado":  "2026-12-05 10:00"
                                       },
     "index_brasil.html|CEPEA_JSON":  {
-                                         "hash":  "70A8A437AD87CF49EC6A418F1960AEA5443BDFD0CBF5B66824B4F653206A339E",
-                                         "datos_actualizado":  "2026-12-05 09:28"
+                                         "hash":  "510A64967D6933AA2BC988245DEAC0E5F14037B92090BA7189D89DA5DCCE88A1",
+                                         "datos_actualizado":  "2026-12-05 10:00"
                                      },
     "index_brasil.html|FIFO_JSON":  {
                                         "hash":  "F859EADE40643A4C91343D6F33671FDEBA8FF38DD8545508880CFA2E6276F3F2",
@@ -56,27 +56,27 @@
                                             "datos_actualizado":  "2026-11-13 14:32"
                                         },
     "index_paraguay_bolivia.html|CARGAS_JSON":  {
-                                                    "hash":  "7F4389231A8B30FE54687824A68F9633095C88BC614785748629A5A1D4F00103",
-                                                    "datos_actualizado":  "2026-12-05 09:28"
+                                                    "hash":  "092AC3248A61F23B533038A17FEA46EBC6FFA4BD36B7D133E22B54F68FCC33AF",
+                                                    "datos_actualizado":  "2026-12-05 10:00"
                                                 },
     "index_paraguay_bolivia.html|CEPEA_JSON":  {
-                                                   "hash":  "70A8A437AD87CF49EC6A418F1960AEA5443BDFD0CBF5B66824B4F653206A339E",
-                                                   "datos_actualizado":  "2026-12-05 09:28"
+                                                   "hash":  "510A64967D6933AA2BC988245DEAC0E5F14037B92090BA7189D89DA5DCCE88A1",
+                                                   "datos_actualizado":  "2026-12-05 10:00"
                                                },
     "index_paraguay_bolivia.html|MERCADO_PYBO_JSON":  {
                                                           "hash":  "72F7157E40A537F0A45AABAE52CDD6C397D4335CEBFFED08E86AD52BDD41749D",
                                                           "datos_actualizado":  "2026-11-13 14:32"
                                                       },
     "index_proyeccion.html|PROYECCION_JSON":  {
-                                                  "hash":  "1E5636442C67EB3D4CC5B0281928215EC23873F720D8266498A183DE08D93D06",
-                                                  "datos_actualizado":  "2026-12-05 09:28"
+                                                  "hash":  "629DFCAE8E3FF29B492D0A62829907BCC8DB84869E6D3315C0050FE8C2D1BE8E",
+                                                  "datos_actualizado":  "2026-12-05 10:00"
                                               },
     "inicio.html|PORTADA_JSON":  {
-                                     "hash":  "87D04362981317EC2F26574EEE92FC752586CAD3977BAEFBB1135F03268D28E5",
-                                     "datos_actualizado":  "2026-12-05 09:28"
+                                     "hash":  "1D506C7729C6A297A2AEBBDE1F670E80F3ABF3EEAA4A1F20E999CF2B5CB68E92",
+                                     "datos_actualizado":  "2026-12-05 10:00"
                                  },
     "simulador.html|COMPRAS_JSON":  {
-                                        "hash":  "4CEFF7F571DDB5F167B72E17A497410B380B3E5C80BC817BBE31585D4CF563D2",
-                                        "datos_actualizado":  "2026-12-05 09:28"
+                                        "hash":  "7DA013C2C6FB56DF48A455A88F648E08878922759E8ECCE08F357A9680BA3BD3",
+                                        "datos_actualizado":  "2026-12-05 10:00"
                                     }
 }
