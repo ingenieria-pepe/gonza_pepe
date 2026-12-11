@@ -106,6 +106,30 @@ try {
             $L += "La frontera no trabaja ese día: lo que llegue el $(& $dd2 $fF) cruza el $(& $dd2 $fF.AddDays(1))."
         }
     }
+    # [10/12/2026] Gonzalo: "si, quiero las dos alarmas, solo mi WhatsApp". Renglon de fallas desde el ultimo aviso que salio bien:
+    # dias (lun-sab) sin aviso del mediodia y ultima FALLA de la bajada de Cepea que no se haya arreglado despues.
+    try {
+        $fallas = @()
+        $lgA = @(); if (Test-Path $log) { $lgA = @(Get-Content $log -Encoding UTF8) }
+        $okPrev = @($lgA | Where-Object { $_ -match '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d aviso diario a .*: OK' } | ForEach-Object { [DateTime]::ParseExact($_.Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', $null) })
+        $desdeF = (Get-Date).AddDays(-1); if ($okPrev.Count) { $desdeF = $okPrev[-1] }
+        if ($env:PORONGA_FALLAS_DESDE) { $desdeF = [DateTime]$env:PORONGA_FALLAS_DESDE }
+        if (((Get-Date) - $desdeF).TotalDays -gt 7) { $desdeF = (Get-Date).AddDays(-7) }
+        $diasF = @('dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb')
+        $sinAv = @(); $dF2 = $desdeF.Date.AddDays(1)
+        while ($dF2 -lt (Get-Date).Date) { if ($dF2.DayOfWeek -ne [DayOfWeek]::Sunday) { $sinAv += "$($diasF[[int]$dF2.DayOfWeek]) $($dF2.ToString('dd/MM'))" }; $dF2 = $dF2.AddDays(1) }
+        if ($sinAv.Count) { $fallas += "No salió el aviso del mediodía: $($sinAv -join ', ')" }
+        $lgC = Join-Path $repo 'fuentes\cepea_navegador.log'
+        if (Test-Path $lgC) {
+            $ultC = @(Get-Content $lgC -Encoding UTF8 | Where-Object { $_ -match '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d (FALLA|subido|nada nuevo)' -and [DateTime]::ParseExact($_.Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', $null) -gt $desdeF })
+            if ($ultC.Count -and $ultC[-1].Substring(20) -like 'FALLA*') {
+                $fC = [DateTime]::ParseExact($ultC[-1].Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', $null)
+                $dC = $ultC[-1].Substring(20) -replace '^FALLA:\s*', ''; if ($dC.Length -gt 90) { $dC = $dC.Substring(0, 90) + '…' }
+                $fallas += "Falló la bajada de Cepea ($($diasF[[int]$fC.DayOfWeek]) $($fC.ToString('dd/MM HH:mm'))): $dC"
+            }
+        }
+        if ($fallas.Count -and -not $Fecha) { $L += ''; $L += '⚠️ *Fallas desde el último aviso*'; $L += $fallas }
+    } catch {}
     $txt = ($L -join "`n")
     # [22/10/2026] Gonzalo: "dale" (no mandar con datos viejos): si Aloha no se leyo en las ultimas 24 horas, en vez del aviso va una linea
     $vencX = Get-PlanVencido -Path (Join-Path $aqui 'plan_compras.json')

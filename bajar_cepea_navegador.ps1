@@ -16,14 +16,32 @@
 #
 #  Uso: powershell -ExecutionPolicy Bypass -File bajar_cepea_navegador.ps1 [-SinSubir] [-Servidor]
 # ==========================================================================
-param([switch]$SinSubir, [switch]$Servidor)
+param([switch]$SinSubir, [switch]$Servidor, [switch]$SinAlerta)
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
 $dl   = Join-Path $env:USERPROFILE 'Downloads'
 $destDir = $(if ($Servidor) { Join-Path $repo 'fuentes\cepea_servidor' } else { Join-Path $repo 'fuentes' })
 if (-not (Test-Path $destDir)) { New-Item -ItemType Directory -Path $destDir | Out-Null }
 $log  = $(if ($Servidor) { Join-Path $destDir 'cepea_servidor.log' } else { Join-Path $repo 'fuentes\cepea_navegador.log' })
-function Log($s) { $l = "$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) $s"; Write-Host $l; try { Add-Content -Path $log -Value $l -Encoding UTF8 } catch {} }
+# [10/12/2026] Gonzalo: "si, quiero las dos alarmas, solo mi WhatsApp". Cada FALLA manda un WhatsApp solo al numero terminado en 8111
+# (una sola alerta por corrida). Sirve en la laptop y con -Servidor (cada maquina usa su config\whatsapp.json). -SinAlerta para probar.
+$script:alertada = $false
+function Alerta($s) {
+    if ($script:alertada -or $SinAlerta) { return }
+    $script:alertada = $true
+    try {
+        $wa = Get-Content (Join-Path $repo 'config\whatsapp.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $ph = @($wa.phones | ForEach-Object { ([string]$_) -replace '[^\d]', '' } | Where-Object { $_.EndsWith('8111') }) | Select-Object -First 1
+        if (-not $ph) { Log2 'alerta: no hay telefono terminado en 8111 en whatsapp.json'; return }
+        $dias = @('dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'); $ah = Get-Date
+        $cuerpo = "⚠️ *Falló la bajada de Cepea*`n$(if ($Servidor) { 'Servidor' } else { 'Laptop' }) · $($dias[[int]$ah.DayOfWeek]) $($ah.ToString('dd/MM HH:mm'))`n$s`nSin la semana nueva de Cepea no sale el resumen de precios."
+        $b = [Text.Encoding]::UTF8.GetBytes((@{ to = $ph; body = $cuerpo } | ConvertTo-Json -Compress))
+        Invoke-RestMethod -Uri 'https://gate.whapi.cloud/messages/text' -Method Post -Headers @{ 'Authorization' = "Bearer $($wa.token)" } -Body $b -ContentType 'application/json; charset=utf-8' -TimeoutSec 90 | Out-Null
+        Log2 'alerta por WhatsApp a ...8111: OK'
+    } catch { Log2 "alerta por WhatsApp no salio: $($_.Exception.Message)" }
+}
+function Log2($s) { $l = "$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) $s"; Write-Host $l; try { Add-Content -Path $log -Value $l -Encoding UTF8 } catch {} }
+function Log($s) { Log2 $s; if ($s -like 'FALLA*') { Alerta ($s -replace '^FALLA:\s*', '') } }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # lector de la serie: el mismo de actualizar_precios.ps1 (Nanica primeira - produtor)
