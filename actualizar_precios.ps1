@@ -4703,6 +4703,9 @@ function Get-UltimoDiaCarga {
     # [10/11/2026] Gonzalo: con feriado el viernes en Brasil, lo cargado el miercoles cruza recien el lunes siguiente y no llega
     # al sabado: el ultimo dia de carga que sirve para el sabado es el martes (mismo criterio que el aviso diario). Si no, miercoles.
     param([DateTime]$Lunes)
+    # [13/12/2026] Gonzalo: "solo el lunes 21 puedo trabajar" (la frontera trabaja de verdad hasta el miercoles 23) y "es solo para las 2
+    # semanas de ahora de la fiesta, Navidad y Ano Nuevo. Nada mas que para eso": en esas dos semanas el ultimo dia de carga es el lunes.
+    if (@('2026-12-21', '2026-12-28') -contains $Lunes.ToString('yyyy-MM-dd')) { return $Lunes }
     if ($feriadosBR -contains $Lunes.AddDays(4).ToString('yyyy-MM-dd')) { return $Lunes.AddDays(1) }
     return $Lunes.AddDays(2)
 }
@@ -4791,7 +4794,8 @@ function Get-DescargasSemanaTexto {
     $vieF = $Lunes.AddDays(4)
     if ($feriadosBR -contains $vieF.ToString('yyyy-MM-dd')) {
         $L += "📅 *Feriado en Brasil vie $($vieF.ToString('dd/MM')):* la frontera está cerrada y no cruza nada."
-        $L += "No hay cargas el mié $($Lunes.AddDays(2).ToString('dd/MM'))."
+        if ((Get-UltimoDiaCarga -Lunes $Lunes) -eq $Lunes) { $L += "Se carga solo hasta el lun $($Lunes.ToString('dd/MM'))." }
+        else { $L += "No hay cargas el mié $($Lunes.AddDays(2).ToString('dd/MM'))." }
     }
     $DOWm = @('dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb')
     $semConteo = ($Lunes -eq $lunC)
@@ -4852,7 +4856,7 @@ function Get-DescargasSemanaTexto {
         if ($sab.AddDays(-$lagG) -ge $Hoy) {
             $L += $(if ($faltan -eq 1) { 'Falta 1 camión, cargado' } else { "Faltan $faltan camiones, cargados" })
             $ultC = Get-UltimoDiaCarga -Lunes $Lunes
-            $L += "entre lun $($Lunes.ToString('dd')) y $(if ($ultC.DayOfWeek -eq [DayOfWeek]::Tuesday) { 'mar' } else { 'mié' }) $($ultC.ToString('dd'))"
+            $L += $(if ($ultC -eq $Lunes) { "hasta el lun $($Lunes.ToString('dd'))" } else { "entre lun $($Lunes.ToString('dd')) y $(if ($ultC.DayOfWeek -eq [DayOfWeek]::Tuesday) { 'mar' } else { 'mié' }) $($ultC.ToString('dd'))" })
         } else { $L += 'Bajo el objetivo, ya cerrado' }
     }
     $L += "*Nuevo objetivo: $($min.ToString('N0')) de stock*"   # [14/10/2026] Gonzalo: en negrita, 'nuevo objetivo' (27.000 desde hoy)
@@ -4978,7 +4982,7 @@ function Get-AvisoComprasTexto {
     if ($faltan -gt 0) {
         $L += $(if ($faltan -eq 1) { 'Falta 1 camión, cargado' } else { "Faltan $faltan camiones, cargados" })
         $ultC = Get-UltimoDiaCarga -Lunes $lun1
-        $L += "entre lun $($lun1.ToString('dd')) y $(if ($ultC.DayOfWeek -eq [DayOfWeek]::Tuesday) { 'mar' } else { 'mié' }) $($ultC.ToString('dd'))"
+        $L += $(if ($ultC -eq $lun1) { "hasta el lun $($lun1.ToString('dd'))" } else { "entre lun $($lun1.ToString('dd')) y $(if ($ultC.DayOfWeek -eq [DayOfWeek]::Tuesday) { 'mar' } else { 'mié' }) $($ultC.ToString('dd'))" })
     }
     $L += "*Nuevo objetivo: $($min.ToString('N0')) de stock*"   # [14/10/2026] Gonzalo: en negrita, 'nuevo objetivo' (27.000 desde hoy)
     $L += '*al cierre de los sábados*'
