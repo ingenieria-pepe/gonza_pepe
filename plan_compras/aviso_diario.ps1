@@ -98,8 +98,11 @@ try {
         if ($dF -lt 1 -or $dF -gt 11 -or $fF.DayOfWeek -in [DayOfWeek]::Saturday, [DayOfWeek]::Sunday) { continue }
         $L += ''; $L += "📅 *Feriado en Brasil: $(& $dd2 $fF)*"
         if ($fF.DayOfWeek -eq [DayOfWeek]::Friday) {
-            $L += "Lo que cargue el $(& $dd2 $fF.AddDays(-2)) no llega al $(& $dd2 $fF.AddDays(1)): cruza el $(& $dd2 $fF.AddDays(3)) y descarga el $(& $dd2 $fF.AddDays(4))."
-            $L += "Para cerrar el $(& $dd2 $fF.AddDays(1)) en $($objF.ToString('N0')), recargá antes: cargas hasta el $(& $dd2 $fF.AddDays(-3))."
+            # [14/12/2026] Navidad y Ano Nuevo: Gonzalo 13/12, "solo el lunes 21 puedo trabajar" (Get-UltimoDiaCarga devuelve el lunes en esas dos semanas)
+            $ultF = $fF.AddDays(-3); try { $ultF = Get-UltimoDiaCarga -Lunes $fF.AddDays(-4) } catch {}
+            if ($ultF -eq $fF.AddDays(-4)) { $L += "Lo que cargue después del $(& $dd2 $ultF) no llega al $(& $dd2 $fF.AddDays(1))." }
+            else { $L += "Lo que cargue el $(& $dd2 $fF.AddDays(-2)) no llega al $(& $dd2 $fF.AddDays(1)): cruza el $(& $dd2 $fF.AddDays(3)) y descarga el $(& $dd2 $fF.AddDays(4))." }
+            $L += "Para cerrar el $(& $dd2 $fF.AddDays(1)) en $($objF.ToString('N0')), recargá antes: cargas hasta el $(& $dd2 $ultF)."
         } elseif ($fF.DayOfWeek -eq [DayOfWeek]::Monday) {
             $L += "Lo que cargue el $(& $dd2 $fF.AddDays(-3)) y el $(& $dd2 $fF.AddDays(-2)) cruza el $(& $dd2 $fF.AddDays(1)) y descarga el $(& $dd2 $fF.AddDays(2))."
         } else {
