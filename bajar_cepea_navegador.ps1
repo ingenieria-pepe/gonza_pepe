@@ -63,9 +63,10 @@ try {
         Start-Process 'msedge' "https://www.hfbrasil.org.br/br/estatistica/preco/exportar.aspx?produto=4&regiao%5B%5D=$($r.id)&periodicidade=diario&ano_inicial=$anoI&ano_final=$anoF"
         Start-Sleep -Seconds 4
     }
-    # esperar hasta 90 s los 4 archivos
+    # esperar hasta 240 s los 4 archivos. [16/12/2026] eran 90 s: el 4.o (Santa Catarina, el primero que se abre, con Edge
+    # arrancando en frio) llego a las 10:32:09 y la corrida ya habia dado FALLA "3 de 4" a las 10:31:48 (falsa alarma).
     $nuevos = @()
-    for ($s = 0; $s -lt 90 -and $nuevos.Count -lt 4; $s += 5) {
+    for ($s = 0; $s -lt 240 -and $nuevos.Count -lt 4; $s += 5) {
         Start-Sleep -Seconds 5
         $nuevos = @(Get-ChildItem $dl -Filter '*-precos-medios*.xlsx' -File | Where-Object { $_.LastWriteTime -ge $t0 -and $_.Length -gt 2048 })
     }
