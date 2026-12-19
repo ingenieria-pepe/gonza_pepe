@@ -102,7 +102,8 @@ try {
             $ultF = $fF.AddDays(-3); try { $ultF = Get-UltimoDiaCarga -Lunes $fF.AddDays(-4) } catch {}
             if ($ultF -eq $fF.AddDays(-4)) { $L += "Lo que cargue después del $(& $dd2 $ultF) no llega al $(& $dd2 $fF.AddDays(1))." }
             else { $L += "Lo que cargue el $(& $dd2 $fF.AddDays(-2)) no llega al $(& $dd2 $fF.AddDays(1)): cruza el $(& $dd2 $fF.AddDays(3)) y descarga el $(& $dd2 $fF.AddDays(4))." }
-            $L += "Para cerrar el $(& $dd2 $fF.AddDays(1)) en $($objF.ToString('N0')), recargá antes: cargas hasta el $(& $dd2 $ultF)."
+            # [19/12/2026] sacado "Para cerrar el sab en N, recarga antes: cargas hasta el X": salia siempre que habia feriado, faltara o
+            # sobrara stock (el 19/12 lo decia con el cierre proyectado 6.000 arriba del objetivo). El renglon de arriba ya da el dato.
         } elseif ($fF.DayOfWeek -eq [DayOfWeek]::Monday) {
             $L += "Lo que cargue el $(& $dd2 $fF.AddDays(-3)) y el $(& $dd2 $fF.AddDays(-2)) cruza el $(& $dd2 $fF.AddDays(1)) y descarga el $(& $dd2 $fF.AddDays(2))."
         } else {

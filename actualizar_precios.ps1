@@ -4859,7 +4859,7 @@ function Get-DescargasSemanaTexto {
             $L += $(if ($ultC -eq $Lunes) { "hasta el lun $($Lunes.ToString('dd'))" } else { "entre lun $($Lunes.ToString('dd')) y $(if ($ultC.DayOfWeek -eq [DayOfWeek]::Tuesday) { 'mar' } else { 'mié' }) $($ultC.ToString('dd'))" })
         } else { $L += 'Bajo el objetivo, ya cerrado' }
     }
-    $L += "*Nuevo objetivo: $($min.ToString('N0')) de stock*"   # [14/10/2026] Gonzalo: en negrita, 'nuevo objetivo' (27.000 desde hoy)
+    $L += "*Objetivo: $($min.ToString('N0')) de stock*"   # [14/10/2026] Gonzalo: en negrita, 'nuevo objetivo'. [19/12/2026] sin 'Nuevo': la palabra quedo fija dos meses
     $L += '*al cierre de los sábados*'
     return ($L -join "`n")
 }
@@ -4984,7 +4984,7 @@ function Get-AvisoComprasTexto {
         $ultC = Get-UltimoDiaCarga -Lunes $lun1
         $L += $(if ($ultC -eq $lun1) { "hasta el lun $($lun1.ToString('dd'))" } else { "entre lun $($lun1.ToString('dd')) y $(if ($ultC.DayOfWeek -eq [DayOfWeek]::Tuesday) { 'mar' } else { 'mié' }) $($ultC.ToString('dd'))" })
     }
-    $L += "*Nuevo objetivo: $($min.ToString('N0')) de stock*"   # [14/10/2026] Gonzalo: en negrita, 'nuevo objetivo' (27.000 desde hoy)
+    $L += "*Objetivo: $($min.ToString('N0')) de stock*"   # [14/10/2026] Gonzalo: en negrita, 'nuevo objetivo'. [19/12/2026] sin 'Nuevo': la palabra quedo fija dos meses
     $L += '*al cierre de los sábados*'
     return ($L -join "`n")
 }
@@ -5425,31 +5425,58 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
     if ($waConfig.alerts.clima_severo) {
         $climaPorZona = @()
         $totalAlertas = 0
+        $tiposVistos = @{}
         foreach ($r in $climaData) {
             if ($r.alertas -and $r.alertas.Count -gt 0) {
                 $bandFlag = if ($r.bandera -eq 'BR') {"🇧🇷"} elseif ($r.bandera -eq 'PY') {"🇵🇾"} elseif ($r.bandera -eq 'BO') {"🇧🇴"} else {""}
-                $totalAlertas += $r.alertas.Count
-                # Extraer fechas (dd/mm) y temperaturas mínimas de los strings de alerta
-                $fechas = @()
-                $tempMin = $null
+                # [19/12/2026] ARREGLO: este texto decia siempre "dia(s) de frio" y cerraba con la frase del frio, fuera cual fuera
+                # la alerta. El 18/12 aviso "4 dias de frio" con maximas de 38 C (eran alertas de calor). Ahora cada alerta va con
+                # su tipo (helada, frio, calor, lluvia), sus fechas y su valor extremo, y la frase de abajo sale solo de los tipos que hay.
+                $porTipo = [ordered]@{ helada = @(); frio = @(); calor = @(); lluvia = @() }
                 foreach ($a in $r.alertas) {
-                    if ($a -match '(\d{4}-\d{2}-(\d{2}))') {
-                        $fechas += "$($Matches[2])/$([int]$a.Substring($a.IndexOf($Matches[1])+5, 2))"
-                    }
-                    if ($a -match 'min ([\d.]+)') {
-                        $t = [double]$Matches[1]
-                        if ($null -eq $tempMin -or $t -lt $tempMin) { $tempMin = $t }
-                    }
+                    $tp = $null; $val = $null
+                    if ($a -match 'max (-?[\d.]+)') { $tp = 'calor'; $val = [double]$Matches[1] }
+                    elseif ($a -match 'min (-?[\d.]+).*HELADA') { $tp = 'helada'; $val = [double]$Matches[1] }
+                    elseif ($a -match 'min (-?[\d.]+)') { $tp = 'frio'; $val = [double]$Matches[1] }
+                    elseif ($a -match '([\d.]+)mm') { $tp = 'lluvia'; $val = [double]$Matches[1] }
+                    if (-not $tp) { continue }
+                    $fa = $null
+                    if ($a -match '\d{4}-\d{2}-\d{2}') { $fa = [DateTime]::ParseExact($Matches[0], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
+                    $porTipo[$tp] += [PSCustomObject]@{ f = $fa; v = $val }
                 }
-                $fechasStr = ($fechas | Select-Object -Unique) -join ', '
-                $tempStr = if ($null -ne $tempMin) { " · mín $($tempMin)°C" } else { "" }
-                $climaPorZona += "$bandFlag *$($r.ciudad)*: $($r.alertas.Count) día(s) de frío ($fechasStr)$tempStr"
+                $partes = @()
+                foreach ($tp in @($porTipo.Keys)) {
+                    $it = @($porTipo[$tp]); if (-not $it.Count) { continue }
+                    $tiposVistos[$tp] = $true
+                    $totalAlertas += $it.Count
+                    $fs = @($it | Where-Object { $_.f } | ForEach-Object { $_.f } | Sort-Object -Unique)
+                    $fechasStr = ''
+                    if ($fs.Count -ge 3 -and ($fs[-1] - $fs[0]).Days -eq ($fs.Count - 1) -and $fs[0].Month -eq $fs[-1].Month) { $fechasStr = "$($fs[0].Day) al $($fs[-1].ToString('dd/MM'))" }
+                    elseif ($fs.Count) { $fechasStr = (@($fs | ForEach-Object { $_.ToString('dd/MM') }) -join ', ') }
+                    $vals = @($it | ForEach-Object { $_.v } | Sort-Object)
+                    $ext = $(if ($tp -eq 'calor' -or $tp -eq 'lluvia') { $vals[-1] } else { $vals[0] })
+                    $extTxt = ([double]$ext).ToString('0.#', [Globalization.CultureInfo]::GetCultureInfo('es-UY'))
+                    $dd = $(if ($it.Count -eq 1) { 'día' } else { 'días' })
+                    $txt = switch ($tp) {
+                        'helada' { "❄️ $($it.Count) $dd con riesgo de helada ($fechasStr) · mín $extTxt°C" }
+                        'frio'   { "🥶 $($it.Count) $dd de frío ($fechasStr) · mín $extTxt°C" }
+                        'calor'  { "🔥 $($it.Count) $dd de calor ($fechasStr) · máx $extTxt°C" }
+                        'lluvia' { "🌧️ $($it.Count) $dd de lluvia fuerte ($fechasStr) · hasta $extTxt mm" }
+                    }
+                    $partes += $txt
+                }
+                if ($partes.Count) { $climaPorZona += "$bandFlag *$($r.ciudad)*: $($partes -join '; ')" }
             }
         }
         if ($climaPorZona.Count -gt 0) {
             $msg = "🍌 *ALMAR · Clima severo*`n⚠️ $totalAlertas alerta(s) en $($climaPorZona.Count) zona(s) próx 7 días:`n`n"
             $msg += $climaPorZona -join "`n"
-            $msg += "`n`n_Frío bajo 15°C frena crecimiento de banana — esperar menor oferta en 4-6 semanas, presión al alza._"
+            $pie = @()
+            if ($tiposVistos['helada']) { $pie += '_Helada (2°C o menos): riesgo de daño en la plantación._' }
+            if ($tiposVistos['frio'])   { $pie += '_Frío bajo 15°C frena crecimiento de banana — esperar menor oferta en 4-6 semanas, presión al alza._' }
+            if ($tiposVistos['calor'])  { $pie += '_Calor de 32°C o más: estrés por calor en la planta._' }
+            if ($tiposVistos['lluvia']) { $pie += '_Lluvia de 50 mm o más en un día: riesgo de Sigatoka y anegamiento._' }
+            if ($pie.Count) { $msg += "`n`n" + ($pie -join "`n") }
             # Con resumen en la misma corrida no se manda: el bloque "Clima prox 7d" ya lo trae.
             if (-not $sendResumen) { $alertasFire += @{ tipo='clima'; msg=$msg } }
         }
