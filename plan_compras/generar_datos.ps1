@@ -344,9 +344,15 @@ try {
         $apcGen = [DateTime]$apc.generado
         $cruceAloha.generado = $apc.generado
         if (((Get-Date) - $apcGen).TotalHours -le 36) {
+            # [19/12/2026] ARREGLO: las filas recien creadas en Aloha vienen con Pais vacio y se tomaban como BR. Los 2 Banexfrut de
+            # carga 18/12 (Solicitado, descarga 24/12) quedaban sin emparejar con el dictado BO y salian "no esta en Aloha" (falso).
+            # Con Pais vacio es BO si el exportador es de Bolivia: Banexfrut/Berfrut, o cualquiera que el mismo archivo tenga con Pais = BO.
+            $expBO = @{}
+            foreach ($a in @($apc.cargas)) { if ([string]$a.pais -eq 'BO' -and -not [string]::IsNullOrWhiteSpace([string]$a.productor)) { $expBO[([string]$a.productor).Trim().ToLowerInvariant()] = $true } }
             $alR = @(foreach ($a in @($apc.cargas)) {
                 $pa = [string]$a.pais; $pr = [string]$a.productor
                 if ($pr -match '(?i)^varios|exotic') { continue }
+                if ($pa -eq '' -and ($pr -match '(?i)^(banexfrut|berfrut|bolivia)' -or $expBO.ContainsKey($pr.Trim().ToLowerInvariant()))) { $pa = 'BO' }
                 $o = $(if ($pa -eq 'BO') { 'BO' } elseif ($pa -in '', 'BR', 'PY') { $(if ($pr -match '(?i)^paraguay') { 'PY' } else { 'BR' }) } else { $null })
                 if (-not $o -or -not $a.carga) { continue }
                 [PSCustomObject]@{ o = $o; k = $(if ($o -eq 'BO') { 'bolivia' } else { Canon $pr }); carga = [DateTime]$a.carga; st = [string]$a.status; desc = $a.descarga; usado = $false }
