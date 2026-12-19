@@ -84,6 +84,12 @@ if (Test-Path $alohaCam) {
                         foreach ($o in 'BR', 'PY', 'BO', 'EC') { $conteo[$o] = [int]$ac.ultimo_cierre.porOrigen.$o }
                         $conteo.fuente = "Aloha stock ERP al cierre del sab $($fSab.ToString('dd/MM')) 23:59 (ultimo_cierre; conteo fisico del $($fAc.ToString('dd/MM HH:mm')): $([int]$ac.madera) de madera)"
                         $conteo.contado_hasta = $fSab.ToString('yyyy-MM-dd') + ' 23:59'
+                        # [19/12/2026] Aloha ya entrega "ultimo_cierre" del sabado en curso antes de que el sabado termine: el 19/12 a las
+                        # 11:00 el mensaje decia "sab 19 23:59", una hora que no habia pasado. Si el sabado es hoy, va la hora real de lectura.
+                        if ($fSab -eq (Get-Date).Date) {
+                            $conteo.contado_hasta = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+                            $conteo.fuente = "Aloha stock ERP del sab $($fSab.ToString('dd/MM')) leido a las $((Get-Date).ToString('HH:mm')), el sabado todavia no cerro (ultimo_cierre; conteo fisico del $($fAc.ToString('dd/MM HH:mm')): $([int]$ac.madera) de madera)"
+                        }
                         $conteo.tipo = 'cierre'
                         $fechaConteo = $conteo.fecha
                     }

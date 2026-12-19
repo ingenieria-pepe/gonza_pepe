@@ -5346,18 +5346,24 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
         $wasBad  = $prevScore -le -4
         $isBad   = $oppScore  -le -4
         if (($isGood -and -not $wasGood)) {
-            $msg = "🍌 *ALMAR — Oportunidad*`n$oppLevel (score +$oppScore)`n`n"
-            $msg += "Cepea: R$ $($oppLast.ToString('F2'))/kg ($($pctChg3w.ToString('F1'))% 3sem)`n"
-            $msg += "Zona: $zonaAct (prom mes R$ $($oppPM.ToString('F2')))`n"
-            if ($spreadAvg -ne 0) { $sgnSpr = if ($spreadAvg -ge 0) {"+"} else {""}; $msg += "Spread Almar: $sgnSpr$($spreadAvg.ToString('F1'))/caja`n" }
-            $msg += "`n👉 Cerrá contratos largos esta semana"
+            # [19/12/2026] Gonzalo: "que se cumpla con la realidad". Fuera el cartel ("OPORTUNIDAD CLARA" / "STOP COMPRA") y la orden fija
+            # ("Cerra contratos largos esta semana" / "Activa contratos previos / freno compras spot"): salian sin mirar stock ni cargas.
+            # Queda el puntaje con sus 4 componentes y los datos. Lo mismo en Forecast y Cambio de zona (sin la linea de accion).
+            $sg = { param($s) if ([int]$s -gt 0) { "+$([int]$s)" } else { "$([int]$s)" } }
+            $compTxt = "Cepea $(& $sg $oppCepeaSig) · calendario $(& $sg $oppZonaSig) · Almar vs Cepea $(& $sg $oppSpreadSig) · clima $(& $sg $oppClimaSig)"
+            $msg = "🍌 *ALMAR — Puntaje de compra alto*`nPuntaje $(& $sg $oppScore) = $compTxt`n`n"
+            $msg += "Cepea cierre del $(Get-FechaCortaWA $nanica[-1].fecha): R$ $($oppLast.ToString('F2'))/kg ($($pctChg3w.ToString('F1'))% en 3 sem)`n"
+            $msg += "Histórico de $($nombreMes): R$ $($oppPM.ToString('F2'))/kg`n"
+            $msg += "`n_El puntaje es una cuenta del programa, no un dato de mercado._"
             $alertasFire += @{ tipo='criticas'; msg=$msg }
         }
         if ($isBad -and -not $wasBad) {
-            $msg = "🍌 *ALMAR — STOP*`n$oppLevel (score $oppScore)`n`n"
-            $msg += "Cepea: R$ $($oppLast.ToString('F2'))/kg ($($pctChg3w.ToString('F1'))% 3sem)`n"
-            $msg += "Zona: $zonaAct`n`n"
-            $msg += "👉 Activá contratos previos / freno compras spot"
+            $sg = { param($s) if ([int]$s -gt 0) { "+$([int]$s)" } else { "$([int]$s)" } }
+            $compTxt = "Cepea $(& $sg $oppCepeaSig) · calendario $(& $sg $oppZonaSig) · Almar vs Cepea $(& $sg $oppSpreadSig) · clima $(& $sg $oppClimaSig)"
+            $msg = "🍌 *ALMAR — Puntaje de compra bajo*`nPuntaje $(& $sg $oppScore) = $compTxt`n`n"
+            $msg += "Cepea cierre del $(Get-FechaCortaWA $nanica[-1].fecha): R$ $($oppLast.ToString('F2'))/kg ($($pctChg3w.ToString('F1'))% en 3 sem)`n"
+            $msg += "Histórico de $($nombreMes): R$ $($oppPM.ToString('F2'))/kg`n"
+            $msg += "`n_El puntaje es una cuenta del programa, no un dato de mercado._"
             $alertasFire += @{ tipo='criticas'; msg=$msg }
         }
         # Cambio de zona
@@ -5369,11 +5375,10 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
             $msg += "Cierre del $(Get-FechaCortaWA $nanica[-1].fecha): R$ $($oppLast.ToString('F2'))/kg`n"   # [13/11/2026] antes "Precio hoy": el dato es del viernes de Cepea, no de hoy
             $msg += "Histórico de $nombreMes (todos los años): R$ $($oppPM.ToString('F2'))/kg`n"
             $msg += "Real $nombreMes/$($anioUlt): R$ $($promMesReal.ToString('F2'))/kg`n"
-            $msg += "Precio vs histórico: *$sgnWA$([math]::Round($vsHistWA))%*`n`n"
+            $msg += "Precio vs histórico: *$sgnWA$([math]::Round($vsHistWA))%*"
             if ([math]::Abs($vsHistWA) -ge 12) {
-                $msg += "⚠️ _La zona es calendario, no mercado. Este mes están divergiendo._`n`n"
+                $msg += "`n`n⚠️ _La zona es calendario, no mercado. Este mes están divergiendo._"
             }
-            $msg += "👉 " + (Get-AccionZona -zona $zonaAct -vsHistPct $vsHistWA)
             $alertasFire += @{ tipo='zona'; msg=$msg }
         }
     }
@@ -5409,11 +5414,10 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
                 if ([Math]::Abs($fcPct) -ge 20) {
                     $tendencia = if ($fcPct -gt 0) {"📈 AL ALZA"} else {"📉 A LA BAJA"}
                     $fc4Date = $correlData[0].forecast_4w[-1].fecha
-                    $msg = "🍌 *ALMAR — Forecast 4 sem*`n🔮 Tendencia: $tendencia ($($fcPct.ToString('F1'))%)`n`n"
+                    $msg = "🍌 *ALMAR — Forecast 4 sem*`n🔮 Proyección del modelo: $tendencia ($(if ($fcPct -gt 0) { '+' })$($fcPct.ToString('F1'))%)`n`n"
                     $msg += "Cierre del $(Get-FechaCortaWA $nanica[-1].fecha): R$ $($hoyPrec.ToString('F2'))/kg`n"   # [13/11/2026] antes "Hoy"
                     $msg += "$(Get-FechaCortaWA $fc4Date) proyectado: R$ $($fc4Avg.ToString('F2'))/kg`n`n"
-                    $accion = if ($fcPct -gt 0) { "Cerrá precio antes del repunte" } else { "Esperá la baja antes de cerrar" }
-                    $msg += "👉 $accion"
+                    $msg += "_Es una proyección del programa, no un precio publicado._"   # [19/12/2026] fuera la orden fija ("Cerra precio antes del repunte" / "Espera la baja")
                     # Con resumen en la misma corrida no se manda: el bloque "Modelo 4 sem" ya lo trae.
                     if (-not $sendResumen) { $alertasFire += @{ tipo='forecast'; msg=$msg } }
                 }
@@ -5509,14 +5513,10 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
                 $brUsdKg = ($oppLast + $SERVICIOS_CAJA / $KG_CAJA_NETO) / 5.2   # servicios por kg (antes 0,73 fijo = 16/22), TC 5,2
                 $diffPct = if ($brUsdKg -gt 0) { (($pyUsdKg - $brUsdKg) / $brUsdKg) * 100 } else { 0 }
                 $sgnVs = if ($diffPct -ge 0) {'+'} else {''}
-                $msg += "≈ USD $($pyUsdKg.ToString('F2'))/kg · $sgnVs$($diffPct.ToString('F0'))% vs BR`n`n"
-                if ($pyDelta -gt 0 -and $diffPct -gt 30) {
-                    $msg += "_PY se aleja de BR — sustitución por calidad se vuelve más cara_"
-                } elseif ($pyDelta -lt 0 -and $diffPct -lt 0) {
-                    $msg += "_PY más barato que BR — oportunidad de sustitución si la calidad acompaña_"
-                } else {
-                    $msg += "_Monitorear evolución_"
-                }
+                # [19/12/2026] la comparacion con Brasil usa tipos de cambio FIJOS (7.500 PYG y 5,2 R$ por USD): ahora lo dice. Fuera las
+                # frases fijas ("sustitucion...", "Monitorear evolucion").
+                $msg += "≈ USD $($pyUsdKg.ToString('F2'))/kg · $sgnVs$($diffPct.ToString('F0'))% vs BR`n"
+                $msg += "_(cambio fijo del programa: 7.500 PYG y 5,2 R$ por USD, no el del día)_"
                 if ($sendResumen) {
                     $novedades += "$dirPy $sgnPy$($pyDelta.ToString('F1'))% (mayorista Asunción): PYG $($pyAnt.ToString('N0')) → PYG $($pyUlt.ToString('N0'))/caja"
                 } else {
@@ -5826,10 +5826,13 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
             #     (lo mismo en promedio de 4 semanas, con otro numero) no sale.
             if ($spreadAvg -ne 0 -and $alViejo) {
                 $absSp = [math]::Abs($spreadAvg).ToString('F1')
+                # [19/12/2026] decia "(ultimas 4 sem)" con el dato de pagos viejo (esta linea solo sale si tiene 2+ semanas): ahora dice hasta cuando llega.
+                $hastaSp = '4 sem con dato'
+                try { $uSp = @($almarSemanas | Where-Object { [double]$_.precio_avg_caja -gt 0 } | Select-Object -Last 1); if ($uSp.Count) { $hastaSp = "4 sem con dato, hasta el $(([DateTime]::Parse($uSp[0].fecha)).ToString('dd/MM'))" } } catch {}
                 $msg += "`n"
-                if ($spreadAvg -le -2)   { $msg += "Almar viene pagando R$ $absSp/caja por debajo de Cepea+servicios (últimas 4 sem)." }
-                elseif ($spreadAvg -ge 2) { $msg += "Almar viene pagando R$ $absSp/caja por encima de Cepea+servicios (últimas 4 sem)." }
-                else                      { $msg += "Almar viene pagando en línea con Cepea+servicios (últimas 4 sem)." }
+                if ($spreadAvg -le -2)   { $msg += "Almar pagó R$ $absSp/caja por debajo de Cepea+servicios ($hastaSp)." }
+                elseif ($spreadAvg -ge 2) { $msg += "Almar pagó R$ $absSp/caja por encima de Cepea+servicios ($hastaSp)." }
+                else                      { $msg += "Almar pagó en línea con Cepea+servicios ($hastaSp)." }
             }
             $alertasFire += @{ tipo='resumen'; msg=$msg }
         }
