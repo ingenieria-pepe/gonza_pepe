@@ -60,6 +60,9 @@ try {
             $suma += [int]$d.madera_bo; if ($p) { $sumP += [int]$p.madera_bo }; if (-not $d.cero) { $sumS += $SH[[int]$d.dow] }   # el dia en 0 no entra en la estimacion de la semana
         }
         if ($hechos.Count -gt 1) { $L += "*Total: $(& $fI $suma)*" + $(if ($sumP) { "  (pasada $(& $fI $sumP))" } else { '' }) }   # con un solo dia el total repetia el numero
+        # [24/12/2026] Gonzalo: "por que semana estimada en 22.000 si el viernes esta cerrado? y el sabado se vende muy poco": si de hoy al
+        # sabado cae un 25/12 o un 1/1 (mercado cerrado) la estimacion proyecta dias normales que no van a existir: no se muestra.
+        for ($dx = $hoy.AddDays(1); $dx -le $lun.AddDays(5); $dx = $dx.AddDays(1)) { if ($dx.ToString('MM-dd') -in '12-25', '01-01') { $conFeriado = $true } }
         if (-not $esCierre -and -not $conFeriado -and $sumS -gt 0 -and $sumS -lt 0.99) { $L += "*Semana estimada:* $(& $fI ([math]::Round(($suma / $sumS) / 100) * 100))" }
     }
     $hoyD = @($diasA | Where-Object { [string]$_.fecha -eq $hoy.ToString('yyyy-MM-dd') }) | Select-Object -First 1
