@@ -113,6 +113,32 @@ try {
             $L += "La frontera no trabaja ese día: lo que llegue el $(& $dd2 $fF) cruza el $(& $dd2 $fF.AddDays(1))."
         }
     }
+    # [28/12/2026] Gonzalo: "quiero un mensaje todos los mediodias con esta informacion" (pantalla de no conformidades de Aloha) y
+    # "dale" al bloque dentro de este aviso, solo a su numero. Lee ..\privado\aloha_nc.json (lo escribe aloha_datos.ps1, FUERA del repo:
+    # trae nombres de clientes y de empleados). Sin archivo o con dato que no es de hoy, el bloque no sale. Los comentarios solo de
+    # "mal estado" y "mercaderia cambiada" (los que hablan de la fruta); las demoras van como numero.
+    try {
+        $pNc = Join-Path (Split-Path $repo -Parent) 'privado\aloha_nc.json'
+        if ((Test-Path $pNc) -and -not $Fecha) {
+            $nc = Get-Content $pNc -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ([string]$nc.hoy.desde -eq $hoy.ToString('yyyy-MM-dd') -and ([string]$nc.generado).StartsWith($hoy.ToString('yyyy-MM-dd'))) {
+                $c100 = { param($t, $p) if ([int]$p -gt 0) { " ($(([math]::Round(100.0 * [int]$t / [int]$p, 1)).ToString('0.0', [Globalization.CultureInfo]'es-UY')) c/100)" } else { '' } }
+                $L += ''; $L += "⚠️ *No conformidades hoy: $([int]$nc.hoy.total)* en $(& $fI $nc.hoy.pedidos) pedidos$(& $c100 $nc.hoy.total $nc.hoy.pedidos)"
+                if ($hoy.DayOfWeek -ne [DayOfWeek]::Monday) { $L += "Semana hasta hoy: $([int]$nc.semana.total) en $(& $fI $nc.semana.pedidos)$(& $c100 $nc.semana.total $nc.semana.pedidos)" }
+                $L += "Semana pasada: $([int]$nc.semana_pasada.total) en $(& $fI $nc.semana_pasada.pedidos)$(& $c100 $nc.semana_pasada.total $nc.semana_pasada.pedidos)"
+                foreach ($m in @($nc.hoy.motivos | Sort-Object { -[int]$_.cantidad })) { $L += "$(([string]$m.motivo).Trim()) $([int]$m.cantidad)" }
+                $cm = @($nc.comentarios | Where-Object { [string]$_.motivo -match '(?i)mal estado|cambiada' } | Sort-Object hora)
+                if ($cm.Count) {
+                    $L += '*Con comentario:*'
+                    foreach ($x in $cm) { $tx = [string]$x.texto; if ($tx.Length -gt 110) { $tx = $tx.Substring(0, 110).TrimEnd() + '…' }
+                        $cl = (Get-Culture).TextInfo.ToTitleCase(([string]$x.cliente).ToLower()); if ($cl.Length -gt 26) { $cl = $cl.Substring(0, 26).TrimEnd() }
+                        $L += "${cl}: $tx" }
+                }
+                $cg = @($nc.hoy.cargaron | Sort-Object { -[int]$_.total } | ForEach-Object { "$((([string]$_.nombre).Trim() -split '\s+')[0]) $([int]$_.total)" })
+                if ($cg.Count) { $L += "*Cargaron:* $($cg -join ' · ')" }
+            }
+        }
+    } catch {}
     # [10/12/2026] Gonzalo: "si, quiero las dos alarmas, solo mi WhatsApp". Renglon de fallas desde el ultimo aviso que salio bien:
     # dias (lun-sab) sin aviso del mediodia y ultima FALLA de la bajada de Cepea que no se haya arreglado despues.
     try {

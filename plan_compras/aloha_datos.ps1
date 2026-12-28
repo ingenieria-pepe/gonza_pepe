@@ -349,6 +349,36 @@ try {
         Guardar 'aloha_plan_cargas.json' ([ordered]@{ generado = $ahora.ToString('yyyy-MM-dd HH:mm'); fuente = 'Aloha API GET /plan-cargas (cargas de los ultimos 45 dias y futuras)'; cargas = $pcOut })
         $resumenFinal += "plan-cargas: $($pcOut.Count) filas"
     } catch { Log "  plan-cargas no disponible: $($_.Exception.Message)" 'DarkYellow' }
+
+    # ======================================================================
+    # 6) NO CONFORMIDADES del dia. [28/12/2026] Gonzalo (foto de la pantalla "No conformidades y particularidades"): "quiero un mensaje
+    #    todos los mediodias con esta informacion" -> bloque del aviso de las 12:00, solo a su numero. Trae NOMBRES DE CLIENTES Y DE
+    #    EMPLEADOS: se guarda FUERA del repo (..\privado\aloha_nc.json) y solo donde esa carpeta existe (la laptop). Nunca en fuentes\.
+    #    Solo con login de usuario (las rutas /reclamos no estan en la integracion por token). 4 GET, solo lectura.
+    # ======================================================================
+    $privNc = Join-Path (Split-Path $base -Parent) 'privado'
+    if (-not $usaToken -and (Test-Path $privNc)) {
+        try {
+            $f0 = $hoy.ToString('yyyy-MM-dd'); $lunNc = $hoy.AddDays(-((([int]$hoy.DayOfWeek) + 6) % 7))
+            $resNc = { param($d, $h) $r = Get-Aloha '/reclamos/resumen' @{ desde = $d.ToString('yyyy-MM-dd'); hasta = $h.ToString('yyyy-MM-dd') }
+                [ordered]@{ desde = $d.ToString('yyyy-MM-dd'); hasta = $h.ToString('yyyy-MM-dd'); total = [int](Num $r.total); pedidos = [int](Num $r.pedidos)
+                            motivos = @($r.motivos | ForEach-Object { [ordered]@{ motivo = [string]$_.motivo; cantidad = [int](Num $_.cantidad) } })
+                            cargaron = @($r.cargaron | ForEach-Object { [ordered]@{ nombre = [string]$_.nombre; total = [int](Num $_.total) } }) } }
+            $ncHoy = & $resNc $hoy $hoy; Start-Sleep -Milliseconds 600
+            $ncSem = & $resNc $lunNc $hoy; Start-Sleep -Milliseconds 600
+            $ncAnt = & $resNc $lunNc.AddDays(-7) $lunNc.AddDays(-1); Start-Sleep -Milliseconds 600
+            $ncCom = @()
+            foreach ($q in @(Get-Aloha '/reclamos')) {
+                if ([string]$q.tipo -ne 'no_conformidad' -or [string]::IsNullOrWhiteSpace([string]$q.descripcion)) { continue }
+                $cu = $null; try { $cu = ([DateTime]::Parse(([string]$q.creado_en), [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind)).AddHours(-3) } catch { continue }   # creado_en viene en UTC
+                if ($cu.Date -ne $hoy) { continue }
+                $ncCom += [ordered]@{ hora = $cu.ToString('HH:mm'); motivo = [string]$q.motivo; cliente = [string]$q.cliente_nombre; texto = (([string]$q.descripcion) -replace '\s+', ' ').Trim(); fotos = @($q.fotos).Count }
+            }
+            $jNc = [ordered]@{ generado = $ahora.ToString('yyyy-MM-dd HH:mm'); fuente = 'Aloha API GET /reclamos/resumen y /reclamos (solo lectura)'; hoy = $ncHoy; semana = $ncSem; semana_pasada = $ncAnt; comentarios = $ncCom } | ConvertTo-Json -Depth 8 -Compress
+            Set-Content -Path (Join-Path $privNc 'aloha_nc.json') -Value $jNc -Encoding UTF8
+            $resumenFinal += "no conformidades hoy: $($ncHoy.total)"
+        } catch { Log "  no conformidades no disponibles: $($_.Exception.Message)" 'DarkYellow' }
+    }
 } finally {
     if (-not $usaToken) { try { Invoke-RestMethod -Uri "$apiBase/auth/logout" -Method Post -Headers $hdr -TimeoutSec 15 -UserAgent $UA | Out-Null; Log "logout" } catch {} }
 }
