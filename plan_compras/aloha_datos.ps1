@@ -377,6 +377,18 @@ try {
             $jNc = [ordered]@{ generado = $ahora.ToString('yyyy-MM-dd HH:mm'); fuente = 'Aloha API GET /reclamos/resumen y /reclamos (solo lectura)'; hoy = $ncHoy; semana = $ncSem; semana_pasada = $ncAnt; comentarios = $ncCom } | ConvertTo-Json -Depth 8 -Compress
             Set-Content -Path (Join-Path $privNc 'aloha_nc.json') -Value $jNc -Encoding UTF8
             $resumenFinal += "no conformidades hoy: $($ncHoy.total)"
+            # [28/12/2026] Gonzalo: "tambien quiero un resumen de esto semanalmente, para llevar un historico": la semana en curso y la
+            # anterior (lunes a domingo) se pisan en ..\privado\nc_historico.json en cada corrida; las demas semanas no se tocan.
+            try {
+                $pH = Join-Path $privNc 'nc_historico.json'; $semH = @()
+                if (Test-Path $pH) { $semH = @((Get-Content $pH -Raw -Encoding UTF8 | ConvertFrom-Json).semanas) }
+                foreach ($w in @($ncAnt, $ncSem)) {
+                    $semH = @($semH | Where-Object { [string]$_.lunes -ne $w.desde })
+                    $semH += [ordered]@{ lunes = $w.desde; domingo = ([DateTime]$w.desde).AddDays(6).ToString('yyyy-MM-dd'); total = $w.total; pedidos = $w.pedidos; motivos = $w.motivos; cargaron = $w.cargaron }
+                }
+                $semH = @($semH | Sort-Object { [string]$_.lunes })
+                Set-Content -Path $pH -Value ([ordered]@{ generado = $ahora.ToString('yyyy-MM-dd HH:mm'); fuente = 'Aloha API GET /reclamos/resumen por semana (lunes a domingo)'; semanas = $semH } | ConvertTo-Json -Depth 6) -Encoding UTF8
+            } catch { Log "  historico de no conformidades no actualizado: $($_.Exception.Message)" 'DarkYellow' }
         } catch { Log "  no conformidades no disponibles: $($_.Exception.Message)" 'DarkYellow' }
     }
 } finally {

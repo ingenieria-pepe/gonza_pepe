@@ -129,6 +129,18 @@ try {
                 $L += "Semana pasada: $([int]$nc.semana_pasada.total) en $(& $fI $nc.semana_pasada.pedidos)$(& $c100 $nc.semana_pasada.total $nc.semana_pasada.pedidos)"
                 foreach ($m in @($nc.hoy.motivos | Sort-Object { -[int]$_.cantidad })) { $L += "$(([string]$m.motivo).Trim()) $([int]$m.cantidad)" }
                 # [28/12/2026] Gonzalo, sobre el ejemplo: "asi lo quiero como resumen" -> sin comentarios ni quien las cargo: total, semana y motivos.
+                # Resumen semanal ("tambien quiero un resumen de esto semanalmente"): los sabados, la semana por motivo y las 4 anteriores
+                # del historico (..\privado\nc_historico.json). PORONGA_NC_SEMANAL=1 lo fuerza cualquier dia, para probar.
+                if ($hoy.DayOfWeek -eq [DayOfWeek]::Saturday -or $env:PORONGA_NC_SEMANAL -eq '1') {
+                    $dm = { param($x) ([DateTime]$x).ToString('dd/MM') }
+                    $L += ''; $L += "📋 *No conformidades de la semana ($(& $dm $nc.semana.desde) al $(& $dm $nc.semana.hasta)): $([int]$nc.semana.total)* en $(& $fI $nc.semana.pedidos) pedidos$(& $c100 $nc.semana.total $nc.semana.pedidos)"
+                    foreach ($m in @($nc.semana.motivos | Sort-Object { -[int]$_.cantidad })) { $L += "$(([string]$m.motivo).Trim()) $([int]$m.cantidad)" }
+                    $pHh = Join-Path (Split-Path $repo -Parent) 'privado\nc_historico.json'
+                    if (Test-Path $pHh) {
+                        $ant = @((Get-Content $pHh -Raw -Encoding UTF8 | ConvertFrom-Json).semanas | Where-Object { [string]$_.lunes -lt [string]$nc.semana.desde } | Sort-Object { [string]$_.lunes } | Select-Object -Last 4)
+                        if ($ant.Count) { $L += ''; $L += '*Semanas anteriores*'; foreach ($w in $ant) { $L += "$(& $dm $w.lunes): $([int]$w.total) en $(& $fI $w.pedidos)$(& $c100 $w.total $w.pedidos)" } }
+                    }
+                }
             }
         }
     } catch {}
