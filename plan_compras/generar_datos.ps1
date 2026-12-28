@@ -511,7 +511,8 @@ foreach ($c in $camiones) {
 }
 foreach ($c in $camiones) {
     $k = Canon $c.productor; $nm = [string]$c.productor
-    if ($alohaNom.ContainsKey($k)) { $nm = ($alohaNom[$k].GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key }
+    # [28/12/2026] camion compartido dictado con barra ("Marconi / Furlani"): queda el nombre dictado, con los dos
+    if ($alohaNom.ContainsKey($k) -and $nm -notmatch ' / ') { $nm =($alohaNom[$k].GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key }
     $c | Add-Member -NotePropertyName nombre -NotePropertyValue $nm -Force
 }
 # [12/10/2026] HISTORICO 2019-2026 (fuentes\historico_cargas.json, lo arma plan_compras\historico_cargas.ps1 en el paso 5h2):
