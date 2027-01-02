@@ -5842,20 +5842,23 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
     # Antes una falla en el paso 1 mataba el script ANTES de WhatsApp: fallaba
     # justo de la forma que apaga el aviso. Esta alerta existe para que eso no
     # vuelva a pasar en silencio.
-    if ($script:fallosPipeline.Count -gt 0 -and $waConfig.alerts.fallas_pipeline -ne $false) {
+    # [01/01/2027] Gonzalo: "no me pueden llegar esos mensajes". El 403 de Cepea en el servidor es permanente (lo baja la
+    # laptop con Edge): las fallas de descarga de Cepea quedan en el log y no van por WhatsApp.
+    $fallasWA = @($script:fallosPipeline | Where-Object { [string]$_.paso -notlike 'Cepea*' })
+    if ($fallasWA.Count -gt 0 -and $waConfig.alerts.fallas_pipeline -ne $false) {
         $ultFalla = $null
         if ($waState.ContainsKey('ts_fallas')) {
             try { $ultFalla = [DateTime]::Parse($waState['ts_fallas']) } catch {}
         }
         # firma de las fallas actuales: si es la misma de la ultima vez, no repetir
         # antes de 24h (sino spamea todas las corridas mientras el sitio este caido)
-        $firma = (($script:fallosPipeline | ForEach-Object { $_.paso }) | Sort-Object) -join '|'
+        $firma = (($fallasWA | ForEach-Object { $_.paso }) | Sort-Object) -join '|'
         $firmaPrev = if ($waState.ContainsKey('firma_fallas')) { [string]$waState['firma_fallas'] } else { '' }
         $mandar = $true
         if ($firma -eq $firmaPrev -and $null -ne $ultFalla -and ((Get-Date) - $ultFalla).TotalHours -lt 24) { $mandar = $false }
         if ($mandar) {
             $mf = "🚨 *ALMAR · Falla del pipeline*`n`n"
-            foreach ($f in $script:fallosPipeline) {
+            foreach ($f in $fallasWA) {
                 $mf += "*$($f.paso)*`n$($f.detalle)`n`n"
             }
             $mf += "_El resto del dashboard se actualizó igual con lo que había._"
