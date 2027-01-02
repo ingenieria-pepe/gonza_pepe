@@ -5857,11 +5857,12 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
         $mandar = $true
         if ($firma -eq $firmaPrev -and $null -ne $ultFalla -and ((Get-Date) - $ultFalla).TotalHours -lt 24) { $mandar = $false }
         if ($mandar) {
-            $mf = "🚨 *ALMAR · Falla del pipeline*`n`n"
+            # [01/01/2027] Gonzalo: "que avise que hay falla y yo verifico": aviso corto, sin el detalle tecnico (queda en el log)
+            $mf = "🚨 *ALMAR · Hay una falla en la actualización*`n"
             foreach ($f in $fallasWA) {
-                $mf += "*$($f.paso)*`n$($f.detalle)`n`n"
+                $mf += "$($f.paso)`n"
             }
-            $mf += "_El resto del dashboard se actualizó igual con lo que había._"
+            $mf += "_Para verificar._"
             $alertasFire += @{ tipo='fallas'; msg=$mf }
             $waState['firma_fallas'] = $firma
         }
