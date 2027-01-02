@@ -5868,6 +5868,20 @@ if (-not $waSoloDescargas -and ($avisoForzado -or ($esMiercoles -and -not $waPru
         }
     }
 
+    # ===== CEPEA SIN PUBLICAR (solo viernes) =====
+    # [01/01/2027] Gonzalo: "por que no avisa que Cepea no publico los valores en vez de mandar una falla" / "solo los viernes".
+    # Si el viernes a la hora del resumen no hay semana nueva, sale un aviso corto a los mismos numeros del resumen, una vez por viernes.
+    $hoyWA = (Get-Date).Date
+    if ($sinPrecioNuevo -and $cepeaFechaWA -ne '' -and $hoyWA.DayOfWeek -eq [DayOfWeek]::Friday -and (Get-Date).Hour -ge 19) {
+        $yaAvisado = $(if ($waState.ContainsKey('cepea_sin_publicar_dia')) { [string]$waState['cepea_sin_publicar_dia'] } else { '' })
+        if ($yaAvisado -ne $hoyWA.ToString('yyyy-MM-dd')) {
+            $pSP = ([double]$nanica[-1].precio).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture).Replace('.', ',')
+            $mSP = "📊 *Cepea no publicó valores esta semana.*`nÚltimo dato: $(([DateTime]$nanica[-1].fecha).ToString('dd/MM')) (Norte SC $pSP R`$/kg)."
+            $alertasFire += @{ tipo='cepea_sin_publicar'; msg=$mSP }
+            $waState['cepea_sin_publicar_dia'] = $hoyWA.ToString('yyyy-MM-dd')
+        }
+    }
+
     # ---- Deteccion de corrida atrasada ----
     # Slots del Task Scheduler: viernes 19:00 y miercoles 12:00. Si la PC estuvo
     # apagada el trigger de logon dispara la corrida horas (o dias) despues, y el
